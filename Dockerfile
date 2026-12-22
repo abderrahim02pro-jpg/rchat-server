@@ -3,6 +3,7 @@ WORKDIR /app
 COPY package.json ./
 RUN npm install --omit=dev
 COPY server.js version.json ./
+COPY downloads ./downloads
 RUN mkdir -p /app/data /app/downloads
 EXPOSE 3000
 ENV PORT=3000
