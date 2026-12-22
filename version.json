@@ -1,0 +1,10 @@
+{
+  "versionCode": 1,
+  "versionName": "1.0.0",
+  "apkFile": "rChat-1.0.0.apk",
+  "apkUrl": "/downloads/rChat-1.0.0.apk",
+  "sha256": "f76d2c5473bc1c04cadf8401b7f22350ad3bef7035f5179ea766f6347b19e08d",
+  "changelog": "الإصدار الأول من تطبيق rChat:\n• تسجيل سريع باسم المستخدم وكلمة المرور فقط\n• واجهة محادثة احترافية داعمة للعربية والوضع الليلي\n• إشعارات فورية في درج الهاتف حتى عند إغلاق التطبيق مع رد مباشر\n• نظام تحديث تلقائي من داخل التطبيق",
+  "forceUpdate": false,
+  "minSupportedVersionCode": 1
+}

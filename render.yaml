@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: rchat-server
+    runtime: docker
+    plan: free
+    region: frankfurt
+    healthCheckPath: /api/health
+    envVars:
+      - key: PORT
+        value: "3000"
+      - key: DATA_DIR
+        value: /app/data
+      - key: DOWNLOADS_DIR
+        value: /app/downloads
+    # Note: Attach a persistent disk mounted at /app/data on a paid plan
+    # so SQLite messages/accounts persist across redeploys.
