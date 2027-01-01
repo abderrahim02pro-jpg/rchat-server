@@ -11,12 +11,15 @@ const { WebSocketServer, WebSocket } = require('ws');
 const PORT = parseInt(process.env.PORT || '3000', 10);
 const HOST = process.env.HOST || '0.0.0.0';
 const DATA_DIR = path.resolve(process.env.DATA_DIR || path.join(__dirname, 'data'));
+const MEDIA_DIR = path.join(DATA_DIR, 'media');
 const DOWNLOADS_DIR = path.resolve(process.env.DOWNLOADS_DIR || path.join(__dirname, 'downloads'));
 const VERSION_FILE = path.resolve(process.env.VERSION_FILE || path.join(__dirname, 'version.json'));
 const MAX_BODY_BYTES = 128 * 1024;
+const MAX_MEDIA_BYTES = 8 * 1024 * 1024; // 8 MB
 const TOKEN_TTL_MS = 1000 * 60 * 60 * 24 * 90; // 90 days
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
+fs.mkdirSync(MEDIA_DIR, { recursive: true });
 fs.mkdirSync(DOWNLOADS_DIR, { recursive: true });
 
 // ---------------------------------------------------------------------------
@@ -49,6 +52,9 @@ db.exec(`
     sender_id INTEGER NOT NULL,
     recipient_id INTEGER NOT NULL,
     body TEXT NOT NULL,
+    msg_type TEXT NOT NULL DEFAULT 'text',
+    media_url TEXT,
+    media_duration INTEGER DEFAULT 0,
     created_at INTEGER NOT NULL,
     delivered_at INTEGER,
     read_at INTEGER,
@@ -77,7 +83,7 @@ const stmt = {
   cleanupExpiredTokens: db.prepare('DELETE FROM tokens WHERE expires_at < ?'),
   searchUsers: db.prepare('SELECT id, username, last_seen FROM users WHERE id != ? AND username LIKE ? ORDER BY last_seen DESC, username ASC LIMIT 50'),
   listUsers: db.prepare('SELECT id, username, last_seen FROM users WHERE id != ? ORDER BY last_seen DESC, username ASC LIMIT 50'),
-  insertMessage: db.prepare('INSERT INTO messages (client_msg_id, sender_id, recipient_id, body, created_at) VALUES (?, ?, ?, ?, ?)'),
+  insertMessage: db.prepare('INSERT INTO messages (client_msg_id, sender_id, recipient_id, body, msg_type, media_url, media_duration, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'),
   getMessageByClientId: db.prepare('SELECT * FROM messages WHERE sender_id = ? AND client_msg_id = ?'),
   getMessageById: db.prepare('SELECT * FROM messages WHERE id = ?'),
   markDelivered: db.prepare('UPDATE messages SET delivered_at = ? WHERE id = ? AND recipient_id = ? AND delivered_at IS NULL'),
@@ -236,6 +242,9 @@ function serializeMessage(m, senderUsername = null) {
     senderId: m.sender_id,
     recipientId: m.recipient_id,
     body: m.body,
+    msgType: m.msg_type || 'text',
+    mediaUrl: m.media_url || null,
+    mediaDuration: m.media_duration || 0,
     createdAt: m.created_at,
     deliveredAt: m.delivered_at || null,
     readAt: m.read_at || null,
@@ -308,10 +317,17 @@ function broadcastPresence(userId, username, online, lastSeen) {
   }
 }
 
-function createAndDeliverMessage(senderUser, recipientId, rawBody, clientMsgId) {
+function createAndDeliverMessage(senderUser, recipientId, rawBody, clientMsgId, msgType = 'text', mediaUrl = null, mediaDuration = 0) {
+  const safeType = (msgType === 'image' || msgType === 'audio') ? msgType : 'text';
+  const safeMediaUrl = typeof mediaUrl === 'string' && mediaUrl.trim() ? mediaUrl.trim().slice(0, 500) : null;
+  const safeDuration = Math.max(0, parseInt(mediaDuration, 10) || 0);
   const body = typeof rawBody === 'string' ? rawBody.trim() : '';
-  if (!body) {
+
+  if (safeType === 'text' && !body) {
     throw Object.assign(new Error('الرسالة فارغة'), { statusCode: 400 });
+  }
+  if (safeType !== 'text' && !safeMediaUrl) {
+    throw Object.assign(new Error('رابط الوسائط مفقود'), { statusCode: 400 });
   }
   if (body.length > 4000) {
     throw Object.assign(new Error('الرسالة طويلة جداً (الحد الأقصى 4000 حرف)'), { statusCode: 400 });
@@ -337,7 +353,8 @@ function createAndDeliverMessage(senderUser, recipientId, rawBody, clientMsgId) 
   let isNew = false;
   if (!row) {
     const now = Date.now();
-    const info = stmt.insertMessage.run(safeClientId, senderUser.id, recipient.id, body, now);
+    const displayBody = body || (safeType === 'image' ? '📷 صورة' : '🎤 رسالة صوتية');
+    const info = stmt.insertMessage.run(safeClientId, senderUser.id, recipient.id, displayBody, safeType, safeMediaUrl, safeDuration, now);
     row = stmt.getMessageById.get(Number(info.lastInsertRowid));
     isNew = true;
   }
@@ -426,6 +443,33 @@ const server = http.createServer(async (req, res) => {
         }
       }
       return sendJson(res, 200, manifest);
+    }
+
+    // Serve uploaded media files (images & voice notes)
+    if (req.method === 'GET' && pathname.startsWith('/media/')) {
+      const requested = path.basename(decodeURIComponent(pathname.slice('/media/'.length)));
+      if (!requested || requested.includes('..')) {
+        return sendJson(res, 404, { error: 'الملف غير موجود' });
+      }
+      const filePath = path.join(MEDIA_DIR, requested);
+      if (!filePath.startsWith(MEDIA_DIR) || !fs.existsSync(filePath)) {
+        return sendJson(res, 404, { error: 'الملف غير موجود' });
+      }
+      const ext = path.extname(requested).toLowerCase();
+      const mime = ext === '.png' ? 'image/png'
+        : ext === '.webp' ? 'image/webp'
+        : ext === '.m4a' || ext === '.aac' ? 'audio/mp4'
+        : ext === '.ogg' ? 'audio/ogg'
+        : 'image/jpeg';
+      const stat = fs.statSync(filePath);
+      res.writeHead(200, {
+        'Content-Type': mime,
+        'Content-Length': stat.size,
+        'Cache-Control': 'public, max-age=31536000',
+        'X-Content-Type-Options': 'nosniff',
+      });
+      fs.createReadStream(filePath).pipe(res);
+      return;
     }
 
     // Serve APK downloads safely
@@ -580,6 +624,33 @@ const server = http.createServer(async (req, res) => {
       });
     }
 
+    // Upload media (image or voice note, raw binary up to 8MB)
+    if (req.method === 'POST' && pathname === '/api/media/upload') {
+      const extParam = (urlObj.searchParams.get('ext') || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '');
+      const safeExt = ['jpg', 'jpeg', 'png', 'webp', 'm4a', 'aac', 'ogg'].includes(extParam) ? extParam : 'bin';
+      const chunks = [];
+      let total = 0;
+      await new Promise((resolve, reject) => {
+        req.on('data', (c) => {
+          total += c.length;
+          if (total > MAX_MEDIA_BYTES) {
+            req.destroy();
+            reject(Object.assign(new Error('حجم الملف يتجاوز 8 ميجابايت'), { statusCode: 413 }));
+            return;
+          }
+          chunks.push(c);
+        });
+        req.on('end', resolve);
+        req.on('error', reject);
+      });
+      if (chunks.length === 0) {
+        return sendJson(res, 400, { error: 'الملف فارغ' });
+      }
+      const filename = `${crypto.randomUUID()}.${safeExt}`;
+      fs.writeFileSync(path.join(MEDIA_DIR, filename), Buffer.concat(chunks));
+      return sendJson(res, 201, { url: `/media/${filename}` });
+    }
+
     // Send message
     if (req.method === 'POST' && pathname === '/api/messages') {
       const body = await readJsonBody(req);
@@ -594,7 +665,15 @@ const server = http.createServer(async (req, res) => {
       if (!recipientId) {
         return sendJson(res, 404, { error: 'المستخدم المستلم غير موجود' });
       }
-      const result = createAndDeliverMessage(authUser, recipientId, body.body, body.clientMsgId);
+      const result = createAndDeliverMessage(
+        authUser,
+        recipientId,
+        body.body,
+        body.clientMsgId,
+        body.msgType,
+        body.mediaUrl,
+        body.mediaDuration
+      );
       return sendJson(res, result.isNew ? 201 : 200, result);
     }
 

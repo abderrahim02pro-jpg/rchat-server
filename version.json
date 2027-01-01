@@ -1,10 +1,10 @@
 {
-  "versionCode": 3,
-  "versionName": "1.0.2",
-  "apkFile": "rChat-1.0.2.apk",
-  "apkUrl": "/downloads/rChat-1.0.2.apk",
-  "sha256": "41fe447ae683cd9163af7570ad542385cc76133b64876c1331e285a209a10acb",
-  "changelog": "تحديث مهم (1.0.2):\n• حفظ الحساب داخل التطبيق واستعادته تلقائياً إذا أعاد الخادم التشغيل (لن يُحذف حسابك بعد الآن!).\n• توجيه الرسائل باسم المستخدم لضمان عدم ضياعها.",
+  "versionCode": 4,
+  "versionName": "1.1.0",
+  "apkFile": "rChat-1.1.0.apk",
+  "apkUrl": "/downloads/rChat-1.1.0.apk",
+  "sha256": "e57160aed2043c4e3e2e260d4a3b0caeec58f822bace99ccdb9a2ef47a7ae839",
+  "changelog": "تحديث كبير (1.1.0):\n• إرسال رسائل صوتية بأسلوب واتساب (ضغط مطوّل للتسجيل، سحب للإلغاء، ومشغّل صوتي داخل المحادثة).\n• إرسال الصور مع ضغط ذكي وعرضها بملء الشاشة.",
   "forceUpdate": false,
   "minSupportedVersionCode": 1
 }
