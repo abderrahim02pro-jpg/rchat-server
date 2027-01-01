@@ -1,10 +1,10 @@
 {
-  "versionCode": 2,
-  "versionName": "1.0.1",
-  "apkFile": "rChat-1.0.1.apk",
-  "apkUrl": "/downloads/rChat-1.0.1.apk",
-  "sha256": "3d11959b7ba911c1b159eb1d14904952a424220ad9b798292db644bb1f374cad",
-  "changelog": "تحديث جديد (1.0.1):\n• ربط تلقائي بخادم rChat المباشر — سجّل دخولك باسم المستخدم وكلمة المرور فقط بدون كتابة أي رابط!\n• تحسينات في الاستقرار والأداء والإشعارات بالخلفية.",
+  "versionCode": 3,
+  "versionName": "1.0.2",
+  "apkFile": "rChat-1.0.2.apk",
+  "apkUrl": "/downloads/rChat-1.0.2.apk",
+  "sha256": "41fe447ae683cd9163af7570ad542385cc76133b64876c1331e285a209a10acb",
+  "changelog": "تحديث مهم (1.0.2):\n• حفظ الحساب داخل التطبيق واستعادته تلقائياً إذا أعاد الخادم التشغيل (لن يُحذف حسابك بعد الآن!).\n• توجيه الرسائل باسم المستخدم لضمان عدم ضياعها.",
   "forceUpdate": false,
   "minSupportedVersionCode": 1
 }

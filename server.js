@@ -583,10 +583,13 @@ const server = http.createServer(async (req, res) => {
     // Send message
     if (req.method === 'POST' && pathname === '/api/messages') {
       const body = await readJsonBody(req);
-      let recipientId = parseInt(body.recipientId, 10);
-      if (!recipientId && typeof body.recipientUsername === 'string') {
+      let recipientId = 0;
+      if (typeof body.recipientUsername === 'string' && body.recipientUsername.trim()) {
         const u = stmt.getUserByUsername.get(body.recipientUsername.trim());
         recipientId = u ? u.id : 0;
+      }
+      if (!recipientId) {
+        recipientId = parseInt(body.recipientId, 10) || 0;
       }
       if (!recipientId) {
         return sendJson(res, 404, { error: 'المستخدم المستلم غير موجود' });
