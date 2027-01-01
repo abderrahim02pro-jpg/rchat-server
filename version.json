@@ -1,10 +1,10 @@
 {
-  "versionCode": 4,
-  "versionName": "1.1.0",
-  "apkFile": "rChat-1.1.0.apk",
-  "apkUrl": "/downloads/rChat-1.1.0.apk",
-  "sha256": "e57160aed2043c4e3e2e260d4a3b0caeec58f822bace99ccdb9a2ef47a7ae839",
-  "changelog": "تحديث كبير (1.1.0):\n• إرسال رسائل صوتية بأسلوب واتساب (ضغط مطوّل للتسجيل، سحب للإلغاء، ومشغّل صوتي داخل المحادثة).\n• إرسال الصور مع ضغط ذكي وعرضها بملء الشاشة.",
+  "versionCode": 5,
+  "versionName": "2.0.0",
+  "apkFile": "rChat-2.0.0.apk",
+  "apkUrl": "https://raw.githubusercontent.com/abderrahim02pro-jpg/rchat-server/main/downloads/rChat-2.0.0.apk",
+  "sha256": "4bdbf64ec0a9eb9806eeb191e70f4b09bf9766c65a7ee5c4547b20fe9bef9d7c",
+  "changelog": "الإصدار 2.0.0 (Appwrite Cloud):\n• ربط كامل مع Appwrite — حفظ دائم للحسابات والرسائل والصور والصوتيات.\n• اتصال فوري (Realtime WebSocket) وإشعارات في درج الهاتف.",
   "forceUpdate": false,
   "minSupportedVersionCode": 1
 }
